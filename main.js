@@ -8,38 +8,32 @@ app.listen(port,()=>{
     console.log(`server is running on port ${port}`);
 })
 //Q1
+app.use(express.json());
 app.post("/users",(req,res,next)=>{
-    let data = ""
-    req.on("data",(chunk)=>{
-    data += chunk
-    })
-    req.on("end",()=>{
-        const {name, age, email} = JSON.parse(data);
-        fs.readFile(usersFile,{encoding:"utf-8"},(error,dataFile)=>{
+    const {name, age, email} = req.body
+    fs.readFile(usersFile, {encoding:"utf-8"},(error,dataFile)=>{
+        if(error){
+            return res.status(500).json({message:"error"})
+        }
+        const users = JSON.parse(dataFile)
+        const userExist = users.find( user =>user.email == email)
+        if (userExist){
+            return res.status(404).json({message:"user exists"})
+        }
+        const newUser = {name,age,email}
+        users.push(newUser)
+        fs.writeFile(usersFile,JSON.stringify(users), (error)=>{
             if(error){
                 return res.status(500).json({message:"error"})
             }
-            const users = JSON.parse(dataFile)
-            const userExist = users.find ((users)=>{
-                return users.email == email
-            })
-            if(userExist){
-            return res.status(409).json({message:"email already exists"})
-          } 
-          users.push({name, age, email});
-          fs.writeFile(usersFile, JSON.stringify(users),(error)=>{
-            if(error){
-                console.log({error});
-                return res.status(500).json({message:"error"})
-            }
-            res.json({message:"user added"})
-          })
+            res.status(201).json({message:"user created"})
         })
     })
 })
 
+
+
 //Q2
-app.use(express.json())
 app.patch("/users/:id", (req,res,next)=>{
     const id = req.params.id
     const {name, age, email} = req.body
